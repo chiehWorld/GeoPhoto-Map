@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+/photos/
+/photos.db*
+/thumbnails/
+/dist-server/
+/release/

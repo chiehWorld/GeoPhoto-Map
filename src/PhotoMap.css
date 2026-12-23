@@ -1,0 +1,99 @@
+.snapshot .missing svg {
+  width: 100%;
+  color: #778499;
+  padding: 12px;
+}
+.snapshot > div {
+  position: relative;
+  background: white;
+  padding: 4px;
+  border-radius: 14px;
+  height: 100%;
+  box-shadow:
+    0 3px 10px #12284052,
+    0 0 0 1px #20355a11;
+  transition: transform 0.15s;
+}
+.snapshot:hover > div {
+  transform: translateY(-4px);
+}
+.snapshot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.snapshot b {
+  position: absolute;
+  right: -8px;
+  top: -9px;
+  border-radius: 16px;
+  background: #2266ed;
+  color: white;
+  min-width: 26px;
+  text-align: center;
+  padding: 0 5px;
+  font: 700 13px/22px system-ui;
+  border: 2px solid white;
+  box-shadow: 0 1px 5px #14233640;
+}
+.snapshot > div:after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 24px;
+  border-top: 7px solid white;
+  border-inline: 8px solid transparent;
+}
+.controls {
+  position: absolute;
+  right: 20px;
+  bottom: 34px;
+  display: grid;
+  gap: 10px;
+  z-index: 800;
+}
+.controls > button,
+.controls > div {
+  background: white;
+  box-shadow: 0 2px 8px #172d4b32;
+  border-radius: 11px;
+}
+.controls button {
+  height: 42px;
+  width: 42px;
+  color: #243347;
+}
+.controls button:hover {
+  background: #f1f5fa;
+  color: var(--blue);
+}
+.controls div button + button {
+  border-top: 1px solid #edf0f6;
+}
+.leaflet-container .leaflet-control-attribution {
+  font-size: 10px;
+}
+.leaflet-container {
+  background: #e5ebef;
+}
+@media (max-width: 740px) {
+  .controls {
+    right: 10px;
+    bottom: 24px;
+    gap: 6px;
+  }
+  .controls button {
+    width: 34px;
+    height: 34px;
+  }
+  .snapshot > div {
+    transform: scale(0.76);
+    transform-origin: bottom;
+  }
+}
+.leaflet-container .snapshot img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}

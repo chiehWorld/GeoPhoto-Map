@@ -5,3 +5,9 @@ photos.db
 .git
 .env
 *.log
+
+photos
+geophoto_data
+geophoto_thumbs
+dist-server
+release

@@ -3,11 +3,15 @@ import { createServer as createViteServer } from "vite";
 import path from "path";
 import fs from "fs";
 import Database from "better-sqlite3";
-import exifReader from "exif-reader";
+import exifr from "exifr";
 import sharp from "sharp";
 import { fileURLToPath } from "url";
 import heicConvert from "heic-convert";
-import { execSync } from "child_process";
+import { execFile } from "child_process";
+import { promisify } from "util";
+import { randomUUID } from "crypto";
+const run = promisify(execFile);
+let hasExifTool = true;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -186,34 +190,28 @@ async function startServer() {
             
             if (existing) continue;
 
-            let lat = null;
-            let lng = null;
-            let timestamp = null;
-            let hasGps = 0;
-
-            // Use exiftool to extract metadata (extremely robust for HEIC/JPG)
-            try {
-              const metadataJson = execSync(`exiftool -j -n "${filePath}"`).toString();
-              const metadata = JSON.parse(metadataJson)[0];
-              
-              if (metadata.GPSLatitude !== undefined && metadata.GPSLongitude !== undefined) {
-                lat = metadata.GPSLatitude;
-                lng = metadata.GPSLongitude;
-                hasGps = 1;
+            const metadata = await exifr.parse(filePath).catch(() => null);
+            let lat = metadata?.latitude ?? null;
+            let lng = metadata?.longitude ?? null;
+            let date = metadata?.DateTimeOriginal || metadata?.CreateDate;
+            if (hasExifTool && (lat == null || lng == null)) {
+              try {
+                const { stdout } = await run("exiftool", ["-j", "-n", filePath]);
+                const [extra] = JSON.parse(stdout);
+                lat = extra.GPSLatitude ?? null;
+                lng = extra.GPSLongitude ?? null;
+                date = extra.DateTimeOriginal || extra.CreateDate || date;
+              } catch (err) {
+                if (err.code === "ENOENT") hasExifTool = false;
+                console.warn(`ExifTool unavailable for ${file}: ${err.message}`);
               }
-              
-              if (metadata.DateTimeOriginal) {
-                // Format: "2025:02:24 12:34:56" -> ISO
-                const t = metadata.DateTimeOriginal.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3");
-                timestamp = new Date(t).toISOString();
-              } else if (metadata.CreateDate) {
-                const t = metadata.CreateDate.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3");
-                timestamp = new Date(t).toISOString();
-              }
-            } catch (exifError) {
-              console.warn(`Exiftool failed for ${file}: ${exifError.message}`);
             }
-
+            const taken = new Date(typeof date === 'string'
+              ? date.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3")
+              : date);
+            const timestamp = date && Number.isFinite(taken.getTime()) ? taken.toISOString() : null;
+            const hasGps = Number(Number.isFinite(lat) && Number.isFinite(lng)
+              && Math.abs(lat) <= 90 && Math.abs(lng) <= 180);
             let thumbFilename = null;
 
             // ONLY generate thumbnail if it has GPS (Huge optimization for large libraries)
@@ -231,11 +229,12 @@ async function startServer() {
                     fileBuffer = Buffer.from(outputBuffer);
                   }
 
-                  thumbFilename = `thumb_${Date.now()}_${file}`;
+                  thumbFilename = randomUUID()+'.jpg';
                   const thumbPath = path.join(THUMBS_DIR, thumbFilename);
-                  await sharp(fileBuffer).resize(300, 300, { fit: "cover" }).toFile(thumbPath);
+                  await sharp(fileBuffer).rotate().resize(480, 360, { fit: "cover" }).toFile(thumbPath);
                 }
               } catch (err) {
+                thumbFilename=null;
                 console.error(`Error generating thumbnail for ${file}: ${err.message}`);
               }
             }

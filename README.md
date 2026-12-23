@@ -2,37 +2,18 @@
 
 GeoPhoto Map 是一款专为摄影爱好者和 NAS 用户设计的个人照片地图展示系统。它能自动扫描您的照片库，提取 GPS 元数据，并在交互式地图上以聚合簇的形式展示您的足迹。
 
-## Beta v1.2.1 特性
-**本次更新不涉及缩略图或数据库结构更改，因此不需要刷新任何持久化文件**。
-1. 修复碎图问题：
-- 原因：之前详情卡片尝试直接加载原始照片文件。由于浏览器原生不支持直接显示 HEIC，导致出现碎图。
-- 修复：现在详情卡片统一加载经过后端转换的 JPEG 缩略图，确保所有照片（包括 HEIC）都能完美预览。
-2. 扩大预览尺寸：
-- 将底部详情卡片的图片预览区域从 24x24 (96px) 扩大到了 40x40 (160px)。
-- 卡片整体宽度也进行了扩展（max-w-2xl），提供了更开阔的视觉空间。
-增加了悬停缩放效果（Hover Scale），让预览更具交互感。
-- 展示完整物理路径：
-  - 在详情卡片底部新增了 Path 区域。
-  - 现在您可以直接看到照片在 NAS 上的完整存储路径（例如 /app/nas_photos/IMG_7116.HEIC），方便您在文件管理器中快速定位。
-3. UI 细节提升：
-- 优化了排版，使用了更清晰的图标（坐标、日期、文件夹）。
-- 增加了背景微光效果（Glow Effect），使详情卡片在暗色地图背景下更具质感。
+![GeoPhoto 桌面预览](docs/desktop.png)
 
-## ✨ 核心特性
+## 地图与相册
 
-- **智能元数据提取**：内置专业的 `exiftool` 引擎，能够精准读取包括 JPG 和 HEIC（iPhone 格式）在内的多种照片元数据，确保经纬度和拍摄时间无一遗漏。
-- **完美的 HEIC 支持**：针对苹果设备常用的 HEIC 格式进行了深度优化，自动完成“元数据提取 -> 格式转换 -> 缩略图生成”的全流程，无需手动转换。
-- **高性能地图展示**：采用 Leaflet 与 MarkerCluster 技术，支持数千张照片的流畅缩放与聚合展示。
-- **极速缩略图预览**：自动为大图生成轻量级缩略图并持久化存储，大幅提升照片墙的加载速度，节省带宽。
-- **NAS 友好型设计**：原生支持 Docker 部署，特别针对群晖（Synology）等 NAS 环境进行了路径映射优化。
-- **实时同步扫描**：支持后台自动扫描与手动刷新，确保您的照片库始终保持最新状态。
-- **极简暗色 UI**：采用现代化的暗色调界面设计，聚焦照片本身，提供沉浸式的浏览体验。
+- 用 Map 浏览聚合标记，用 Gallery 按日期查看所有带 GPS 的照片。可按文件名和日期搜索，点击照片查看大图，方向键翻页，Esc 退出。点击 Show on map 定位。
+- 数据库为空时显示 Demo library。示例照片来自 Unsplash，日期和地点均为虚构，来源见 [credits.txt](public/demo/credits.txt)。扫描到真实照片后自动退出演示。
+- 点击右上角设置，输入服务器上的照片目录并点击 Save and scan。每五分钟自动扫描新增文件。移除目录只会停止后续扫描，保留已有索引。
+- 照片留在本机。浏览器会向地图服务请求当前视野的瓦片。服务未设置登录认证，建议限于可信网络使用。
 
-## 🛠️ 技术栈
+## 本地运行
 
-- **前端**：React 19, Tailwind CSS, Lucide React, Leaflet, Framer Motion
-- **后端**：Node.js, Express, SQLite (better-sqlite3)
-- **图像处理**：Sharp, heic-convert, Exiftool
+使用 Node.js 22，执行 `npm ci` 和 `npm run dev`，打开 http://localhost:3000 。默认扫描项目中的 photos 目录。内置 exifr 读取 GPS，安装 ExifTool 后可以补充识别更多格式。已有 SQLite 索引沿用原结构。
 
 ## 🚀 快速开始 (Docker)
 
@@ -48,8 +29,8 @@ docker build -t geophoto-map .
 ```bash
 docker run -d --name geophoto -p 3000:3000 \
   -v "/你的照片路径:/app/photos_external" \
-  -v "/你的缩略图存储路径:/app/geophoto_thumbs" \
-  -v "/你的数据库存储路径:/app/geophoto_data" \
+  -v "/你的缩略图存储路径:/app/thumbnails" \
+  -v "/你的数据库存储路径:/app/data" \
   geophoto-map
 ```
 
@@ -67,16 +48,16 @@ docker run -d --name geophoto -p 3000:3000 \
 
 2. 命名建议:
 - 使用下划线或连字符：避免使用空格（例如用 photos_main 而不是 photos main）。
-- 具有辨识度：因为这些名字（如 /app/photos_main）会直接显示在你网页端的“Scan Directories”列表中，起一个你能一眼看出是哪个文件夹的名字会很有帮助。
+- 具有辨识度：因为这些名字（如 /app/photos_main）会直接显示在你网页端的“Photo folders”列表中，起一个你能一眼看出是哪个文件夹的名字会很有帮助。
 - 不要冲突：确保容器内路径是唯一的，不要把两个不同的物理文件夹映射到同一个容器路径。
 
 3. 如何在应用中使用:
 - 当你按照 YAML 挂载好并启动容器后：
   - 打开 GeoPhoto Map 网页。
-  - 在左侧边栏底部的 Scan Directories 区域。
+  - 点击右上角的设置按钮。
   - 在输入框中输入你在 YAML 中定义的容器内路径（例如 /app/photos_main）。
   - 点击 "+" 号添加。
-  - 对其他路径（如 /app/photos_iphone）重复上述步骤。
+  - 对其他路径（如 /app/photos_iphone）重复上述步骤，最后点击 Save and scan。
 
 ## 💡 迁移至群晖 (Synology)
 
